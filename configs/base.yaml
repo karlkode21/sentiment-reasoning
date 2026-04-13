@@ -1,0 +1,24 @@
+model:
+  name: Qwen/Qwen2.5-7B-Instruct
+  dtype: bfloat16
+training:
+  lr: 2.0e-4
+  batch_size: 4
+  grad_accum: 4
+  epochs: 5
+  warmup_ratio: 0.05
+  max_seq_len: 512
+  early_stopping_patience: 1
+  lora_rank: 16
+  lambda_ground: 0.0
+data:
+  cegr: false
+  use_scord: false
+  label_only: false
+  train_parquet: data/entities/train.parquet
+  dev_parquet: data/entities/dev.parquet
+  test_parquet: data/entities/test.parquet
+eval:
+  generate_max_new: 80
+output_dir: outputs/default
+seed: 42

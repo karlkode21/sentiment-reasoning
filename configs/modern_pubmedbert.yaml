@@ -1,0 +1,16 @@
+model:
+  name: microsoft/BiomedNLP-PubMedBERT-base-uncased-abstract-fulltext
+  num_labels: 3
+training:
+  lr: 2.0e-5
+  batch_size: 16
+  epochs: 5
+  warmup_ratio: 0.05
+  max_seq_len: 256
+  early_stopping_patience: 1
+data:
+  train_parquet: data/entities/train.parquet
+  dev_parquet: data/entities/dev.parquet
+  test_parquet: data/entities/test.parquet
+output_dir: outputs/modern_pubmedbert
+seed: 42

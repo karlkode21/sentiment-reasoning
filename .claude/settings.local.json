@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(wc:*)",
+      "Bash(xargs ls:*)",
+      "Bash(find:*)",
+      "Bash(python3 -c \"import PyPDF2; r=PyPDF2.PdfReader\\('/Users/josephmkalinzi/Developer/Prof. Ahmed/OutPerform_v.1.0.0/Nguyen et. al - Sentiment Reasoning for Healthcare.pdf'\\); [print\\(f'--- PAGE {i+1} ---\\\\n{p.extract_text\\(\\)}'\\) for i,p in enumerate\\(r.pages\\)]\")",
+      "Bash(python3 -c \"import pypdf\")",
+      "Bash(python3 -c \"import pdfplumber\")",
+      "Bash(pip3 install:*)",
+      "Bash(python3:*)",
+      "Bash(brew list:*)",
+      "Bash(chmod +x scripts/*.sh)"
+    ]
+  }
+}
