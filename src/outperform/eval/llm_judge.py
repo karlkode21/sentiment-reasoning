@@ -1,31 +1,27 @@
 from __future__ import annotations
 import json
-import os
 from pathlib import Path
 import pandas as pd
 from tqdm import tqdm
-from dotenv import load_dotenv
 
 from outperform.utils.logging import JsonlLogger
 from outperform.utils.prompts import format_judge
-
-JUDGE_MODEL = "claude-opus-4-6"
-
-
-def _make_client():
-    load_dotenv()
-    from anthropic import Anthropic
-    return Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+from outperform.utils.openrouter import make_client, DEFAULT_JUDGE_MODEL
 
 
 def judge_rationales(
     df: pd.DataFrame,
     client=None,
-    model: str = JUDGE_MODEL,
+    model: str = DEFAULT_JUDGE_MODEL,
     log_path: Path | None = None,
 ) -> pd.DataFrame:
-    """Expects columns: statement, predicted_label, predicted_rationale."""
-    client = client or _make_client()
+    """Expects columns: statement, predicted_label, predicted_rationale.
+
+    Uses OpenRouter (OpenAI-compatible chat.completions API) to call the judge
+    model. Default is Claude Opus via OpenRouter; override via DEFAULT_JUDGE_MODEL
+    or the `model` argument.
+    """
+    client = client or make_client()
     logger = JsonlLogger(log_path) if log_path else None
     scores = []
     for idx, row in tqdm(list(df.iterrows()), desc="judge"):
@@ -34,12 +30,13 @@ def judge_rationales(
             label=row["predicted_label"],
             rationale=row["predicted_rationale"],
         )
-        resp = client.messages.create(
+        resp = client.chat.completions.create(
             model=model,
-            max_tokens=200,
             messages=[{"role": "user", "content": prompt}],
+            max_tokens=200,
+            temperature=0,
         )
-        text = resp.content[0].text
+        text = resp.choices[0].message.content
         try:
             parsed = json.loads(text[text.find("{") : text.rfind("}") + 1])
         except Exception:

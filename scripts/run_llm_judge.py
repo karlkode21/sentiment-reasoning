@@ -1,15 +1,16 @@
-"""Phase H: LLM-judge faithfulness evaluation.
+"""Phase H: LLM-judge faithfulness evaluation via OpenRouter.
 
 Prerequisites:
 1. `results/calibration_authors.csv` — 50 hand-rated examples with columns
    statement, predicted_label, predicted_rationale, transcript_faithfulness,
    label_support, clinical_plausibility
-2. `ANTHROPIC_API_KEY` set in .env
+2. `OPENROUTER_API_KEY` set in .env
 """
 from pathlib import Path
 import pandas as pd
 
-from outperform.eval.llm_judge import judge_rationales, calibration_spearman, _make_client
+from outperform.eval.llm_judge import judge_rationales, calibration_spearman
+from outperform.utils.openrouter import make_client
 from outperform.utils.io import read_parquet
 
 
@@ -28,7 +29,7 @@ def main():
             "50 examples with the JUDGE_PROMPT rubric before running."
         )
     calib = pd.read_csv(calib_path)
-    client = _make_client()
+    client = make_client()
     judge = judge_rationales(calib, client=client, log_path=Path("logs/judge_calibration.jsonl"))
     rho = calibration_spearman(calib, judge)
     print(f"calibration Spearman rho = {rho:.3f}")

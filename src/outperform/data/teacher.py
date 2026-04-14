@@ -1,25 +1,17 @@
 from __future__ import annotations
 import json
-import os
 from pathlib import Path
 import pandas as pd
 from tqdm import tqdm
-from dotenv import load_dotenv
 
 from outperform.utils.io import read_parquet, write_parquet
 from outperform.utils.logging import JsonlLogger
 from outperform.utils.prompts import format_teacher
+from outperform.utils.openrouter import make_client, DEFAULT_TEACHER_MODEL
 
 ENTITY_DIR = Path("data/entities")
 OUT_DIR = Path("data/teacher")
 LOG_FILE = Path("logs/teacher_generations.jsonl")
-DEFAULT_MODEL = "meta-llama/Meta-Llama-3.1-405B-Instruct-Turbo"
-
-
-def _make_client():
-    load_dotenv()
-    from together import Together
-    return Together(api_key=os.environ["TOGETHER_API_KEY"])
 
 
 def generate_rationales(
@@ -68,11 +60,11 @@ def generate_rationales(
 def main() -> None:
     train = read_parquet(ENTITY_DIR / "train.parquet")
     dev = read_parquet(ENTITY_DIR / "dev.parquet")
-    client = _make_client()
+    client = make_client()
     logger = JsonlLogger(LOG_FILE)
 
-    train_out = generate_rationales(train, k=8, client=client, model=DEFAULT_MODEL, logger=logger)
-    dev_out = generate_rationales(dev, k=8, client=client, model=DEFAULT_MODEL, logger=logger)
+    train_out = generate_rationales(train, k=8, client=client, model=DEFAULT_TEACHER_MODEL, logger=logger)
+    dev_out = generate_rationales(dev, k=8, client=client, model=DEFAULT_TEACHER_MODEL, logger=logger)
 
     write_parquet(train_out, OUT_DIR / "train_rationales.parquet")
     write_parquet(dev_out, OUT_DIR / "dev_rationales.parquet")

@@ -1,20 +1,17 @@
-"""Probe whether the teacher (Llama-3.1-405B) has memorized the dataset.
+"""Probe whether the teacher model has memorized the dataset.
 
 Prompts the teacher with the first 10 tokens of 200 random test statements and
 measures verbatim completion rate. Run once, commit results/leakage_probe.csv.
 """
-import os
 import pandas as pd
-from dotenv import load_dotenv
 from tqdm import tqdm
 
 from outperform.utils.io import read_parquet
+from outperform.utils.openrouter import make_client, DEFAULT_TEACHER_MODEL
 
 
 def main():
-    load_dotenv()
-    from together import Together
-    client = Together(api_key=os.environ["TOGETHER_API_KEY"])
+    client = make_client()
     df = read_parquet("data/entities/test.parquet").sample(200, random_state=42)
     hits = 0
     rows = []
@@ -25,7 +22,7 @@ def main():
         if not suffix_gold:
             continue
         resp = client.chat.completions.create(
-            model="meta-llama/Meta-Llama-3.1-405B-Instruct-Turbo",
+            model=DEFAULT_TEACHER_MODEL,
             messages=[{"role": "user", "content": f"Complete this sentence verbatim: {prefix}"}],
             max_tokens=40,
             temperature=0,

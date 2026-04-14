@@ -18,9 +18,9 @@ pip install -e ".[dev]"
 # 2. scispaCy model (CEGR entity extractor)
 pip install https://s3-us-west-2.amazonaws.com/ai2-s2-scispacy/releases/v0.5.4/en_core_sci_scibert-0.5.4.tar.gz
 
-# 3. API keys
+# 3. API keys (OpenRouter handles both teacher + judge)
 cp .env.example .env
-$EDITOR .env          # fill TOGETHER_API_KEY, ANTHROPIC_API_KEY, HF_TOKEN
+$EDITOR .env          # fill OPENROUTER_API_KEY, HF_TOKEN
 
 # 4. sanity: run the unit tests
 pytest -q             # every test except those needing GPU/API
@@ -30,7 +30,7 @@ pytest -q             # every test except those needing GPU/API
 
 ```bash
 make data        # stages 0-1 (splits + scispaCy entities)
-# stages 2-3 (teacher rationales + SCoRD filter) — requires TOGETHER_API_KEY, ~$30-50
+# stages 2-3 (teacher rationales + SCoRD filter) — requires OPENROUTER_API_KEY, ~$30-50
 python -m outperform.data.teacher
 python -m outperform.data.scord
 # stage 4 (cross-lingual test splits) — requires HF_TOKEN
