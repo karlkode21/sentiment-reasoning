@@ -23,7 +23,7 @@ dependencies = [
   "tqdm>=4.66",
   "rouge-score>=0.1.2",
   "bert-score>=0.3.13",
-  "scispacy==0.5.4",
+  "scispacy==0.5.5",
   "spacy>=3.7,<3.8",
   "stanza>=1.8",
   "openai>=1.40",
