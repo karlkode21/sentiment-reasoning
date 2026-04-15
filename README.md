@@ -42,6 +42,20 @@ make ablate      # phase G: 2x2 ablation + matched-size + scale probe
 make eval        # phase H: all evaluation metrics
 ```
 
+## Observability
+
+- **Per-run stdout+stderr logs**: every script invocation is teed to `logs/runs/<run_label>_<YYYYMMDD-HHMMSS>.log`. The `[i/N]` counter and rolling ETA are printed to the console and captured in each log.
+- **TensorBoard**: training loops write to `outputs/<run>/tb`. Launch with:
+  ```bash
+  tensorboard --logdir outputs --bind_all --port 6006
+  # then on your laptop:
+  ssh -NL 6006:localhost:6006 user@server
+  # browse http://localhost:6006
+  ```
+  Scalars recorded: `train/loss`, `train/lr`, `dev/{accuracy,macro_f1,f1_negative,f1_neutral,f1_positive}`, `test/{same}`.
+- **Structured metrics**: each run writes `outputs/<run>/train.jsonl` (per-step train loss, per-epoch dev metrics, final test metrics) and `outputs/<run>/test_metrics.json`.
+- **Progress during a single training run**: tqdm bars show per-batch loss and ETA inside each epoch.
+
 ## Layout
 
 ```

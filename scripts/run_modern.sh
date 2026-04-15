@@ -1,46 +1,70 @@
 #!/usr/bin/env bash
-# Phase F: modern-backbones tier. 10 configs x 3 seeds = 30 runs.
+# Phase F: modern-backbones tier. 8 configs x 3 seeds = 24 runs.
 set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/_lib.sh
+
 SEEDS=(42 1337 2024)
+ENCODER_CFGS=(
+  configs/modern_bioclinicalbert.yaml
+  configs/modern_pubmedbert.yaml
+)
+DECODER_CFGS=(
+  configs/modern_qwen25_7b_label.yaml
+  configs/modern_qwen25_7b_rationale.yaml
+  configs/modern_llama31_8b_label.yaml
+  configs/modern_llama31_8b_rationale.yaml
+  configs/modern_nemo12b_label.yaml
+  configs/modern_nemo12b_rationale.yaml
+)
 
-run_decoder() {
-  local cfg=$1
-  local base=$(basename "$cfg" .yaml)
-  for s in "${SEEDS[@]}"; do
-    out="outputs/${base}_s${s}"
-    if [[ -f "$out/test_metrics.json" ]]; then
-      echo "SKIP $out (already done)"
-      continue
-    fi
-    python -m outperform.training.train_decoder \
-      --config "$cfg" \
-      --override "seed=$s" \
-      --override "output_dir=$out"
-  done
-}
+TOTAL=$(( (${#ENCODER_CFGS[@]} + ${#DECODER_CFGS[@]}) * ${#SEEDS[@]} ))
+I=0
+T0=$(date +%s)
 
-run_encoder() {
-  local cfg=$1
+run_one_encoder() {
+  local cfg=$1 seed=$2
   local base=$(basename "$cfg" .yaml)
-  for s in "${SEEDS[@]}"; do
-    out="outputs/${base}_s${s}"
-    if [[ -f "$out/test_metrics.json" ]]; then
-      echo "SKIP $out"
-      continue
-    fi
+  local out="outputs/${base}_s${seed}"
+  tick
+  if already_done "$out"; then
+    echo "SKIP $out (already done)"
+    return
+  fi
+  run_logged "${base}_s${seed}" \
     python -m outperform.training.train_encoder \
       --config "$cfg" \
-      --override "seed=$s" \
+      --override "seed=$seed" \
       --override "output_dir=$out"
-  done
 }
 
-run_encoder configs/modern_bioclinicalbert.yaml
-run_encoder configs/modern_pubmedbert.yaml
+run_one_decoder() {
+  local cfg=$1 seed=$2
+  local base=$(basename "$cfg" .yaml)
+  local out="outputs/${base}_s${seed}"
+  tick
+  if already_done "$out"; then
+    echo "SKIP $out (already done)"
+    return
+  fi
+  run_logged "${base}_s${seed}" \
+    python -m outperform.training.train_decoder \
+      --config "$cfg" \
+      --override "seed=$seed" \
+      --override "output_dir=$out"
+}
 
-for family in qwen25_7b llama31_8b nemo12b; do
-  run_decoder "configs/modern_${family}_label.yaml"
-  run_decoder "configs/modern_${family}_rationale.yaml"
+for cfg in "${ENCODER_CFGS[@]}"; do
+  for s in "${SEEDS[@]}"; do
+    run_one_encoder "$cfg" "$s"
+  done
 done
 
-echo "Modern tier complete. Run: python scripts/aggregate_results.py"
+for cfg in "${DECODER_CFGS[@]}"; do
+  for s in "${SEEDS[@]}"; do
+    run_one_decoder "$cfg" "$s"
+  done
+done
+
+echo ""
+echo "Modern tier complete. Aggregate with: python scripts/aggregate_results.py"

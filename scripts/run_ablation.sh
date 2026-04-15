@@ -1,60 +1,76 @@
 #!/usr/bin/env bash
-# Phase G: 2x2 ablation on Qwen2.5-7B + matched-size + scale probe.
-# After C1 and C6 seeds 42,1337 complete, run scripts/pivot_decision.py and DO NOT
-# proceed unless it prints PROCEED.
+# Phase G: 2x2 ablation + matched-size + scale probe.
+# 6 cells x 3 seeds + 2 extras x 3 seeds = 24 runs.
+# The pivot rule is evaluated after C1 and C6 have 2 seeds each (4 runs total).
 set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/_lib.sh
+
 SEEDS=(42 1337 2024)
+CELLS=(c1 c2 c3 c4 c5 c6)
+EXTRA_CFGS=(
+  configs/matched_mistral7b_full.yaml
+  configs/scale_nemo12b_full.yaml
+)
 
-run_cell() {
-  local cell=$1
-  local cfg="configs/ablation_${cell}.yaml"
-  for s in "${SEEDS[@]}"; do
-    out="outputs/${cell}_s${s}"
-    if [[ -f "$out/test_metrics.json" ]]; then
-      echo "SKIP $out"
-      continue
-    fi
-    python -m outperform.training.train_decoder \
-      --config "$cfg" \
-      --override "seed=$s" \
-      --override "output_dir=$out"
-  done
-}
+TOTAL=$(( ${#CELLS[@]} * ${#SEEDS[@]} + ${#EXTRA_CFGS[@]} * ${#SEEDS[@]} ))
+I=0
+T0=$(date +%s)
 
-# Stage 1: run C1 and C6 on 2 seeds, then check pivot rule.
-for s in 42 1337; do
-  for cell in c1 c6; do
-    out="outputs/${cell}_s${s}"
-    if [[ -f "$out/test_metrics.json" ]]; then
-      echo "SKIP $out"
-      continue
-    fi
+run_cell_seed() {
+  local cell=$1 seed=$2
+  local out="outputs/${cell}_s${seed}"
+  tick
+  if already_done "$out"; then
+    echo "SKIP $out (already done)"
+    return
+  fi
+  run_logged "ablation_${cell}_s${seed}" \
     python -m outperform.training.train_decoder \
       --config "configs/ablation_${cell}.yaml" \
-      --override "seed=$s" \
+      --override "seed=$seed" \
       --override "output_dir=$out"
-  done
+}
+
+run_extra_seed() {
+  local cfg=$1 seed=$2
+  local base=$(basename "$cfg" .yaml)
+  local out="outputs/${base}_s${seed}"
+  tick
+  if already_done "$out"; then
+    echo "SKIP $out (already done)"
+    return
+  fi
+  run_logged "${base}_s${seed}" \
+    python -m outperform.training.train_decoder \
+      --config "$cfg" \
+      --override "seed=$seed" \
+      --override "output_dir=$out"
+}
+
+# Pre-pivot: run C1 and C6 seeds 42 + 1337 first so pivot_decision.py can evaluate.
+for s in 42 1337; do
+  run_cell_seed c1 "$s"
+  run_cell_seed c6 "$s"
 done
 
-echo "--- Pivot decision ---"
+echo ""
+echo "--- Pivot decision check (C1 vs C6 on 2 seeds) ---"
 python scripts/pivot_decision.py
 
-# Stage 2: remaining cells (only if pivot decision is PROCEED; run_ablation.sh will
-# still run all cells — the pivot rule is a human gate to decide whether the paper
-# is framed positively. See docs/superpowers/specs for the rule.)
-for cell in c1 c2 c3 c4 c5 c6; do
-  run_cell "$cell"
+# Continue with all remaining cells + seeds (full 2x2 table)
+for cell in "${CELLS[@]}"; do
+  for s in "${SEEDS[@]}"; do
+    run_cell_seed "$cell" "$s"
+  done
 done
 
 # Matched-size and scale probe
-for s in "${SEEDS[@]}"; do
-  for cfg in configs/matched_mistral7b_full.yaml configs/scale_nemo12b_full.yaml; do
-    base=$(basename "$cfg" .yaml)
-    out="outputs/${base}_s${s}"
-    if [[ -f "$out/test_metrics.json" ]]; then continue; fi
-    python -m outperform.training.train_decoder \
-      --config "$cfg" \
-      --override "seed=$s" \
-      --override "output_dir=$out"
+for cfg in "${EXTRA_CFGS[@]}"; do
+  for s in "${SEEDS[@]}"; do
+    run_extra_seed "$cfg" "$s"
   done
 done
+
+echo ""
+echo "Ablation phase complete."

@@ -6,6 +6,8 @@ from pathlib import Path
 import torch
 import yaml
 from torch.utils.data import DataLoader
+from torch.utils.tensorboard import SummaryWriter
+from tqdm.auto import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer, get_linear_schedule_with_warmup
 from peft import get_peft_model
 
@@ -67,6 +69,7 @@ def train(cfg: dict) -> dict:
     out_dir = Path(cfg["output_dir"])
     out_dir.mkdir(parents=True, exist_ok=True)
     logger = JsonlLogger(out_dir / "train.jsonl")
+    writer = SummaryWriter(log_dir=str(out_dir / "tb"))
 
     tok = AutoTokenizer.from_pretrained(cfg["model"]["name"])
     if tok.pad_token is None:
@@ -135,10 +138,16 @@ def train(cfg: dict) -> dict:
     best_f1 = -1.0
     bad_epochs = 0
     step = 0
-    for epoch in range(cfg["training"]["epochs"]):
+    total_epochs = cfg["training"]["epochs"]
+    for epoch in range(total_epochs):
         model.train()
         optim.zero_grad()
-        for i, batch in enumerate(train_loader):
+        pbar = tqdm(
+            train_loader,
+            desc=f"epoch {epoch + 1}/{total_epochs}",
+            leave=False,
+        )
+        for i, batch in enumerate(pbar):
             dev_batch = {
                 k: (v.to(device) if torch.is_tensor(v) else v) for k, v in batch.items()
             }
@@ -171,13 +180,19 @@ def train(cfg: dict) -> dict:
                 sched.step()
                 optim.zero_grad()
                 step += 1
-                logger.write({"step": step, "train_loss": float(loss.item())})
+                loss_val = float(loss.item())
+                logger.write({"step": step, "train_loss": loss_val})
+                writer.add_scalar("train/loss", loss_val, step)
+                writer.add_scalar("train/lr", sched.get_last_lr()[0], step)
+                pbar.set_postfix(loss=f"{loss_val:.4f}")
 
         metrics, _, _, _, _ = evaluate(
             model, tok, dev_loader, device, max_new=cfg["eval"]["generate_max_new"]
         )
         logger.write({"epoch": epoch, "split": "dev", **metrics})
-        print(f"[epoch {epoch}] dev {metrics}")
+        for k, v in metrics.items():
+            writer.add_scalar(f"dev/{k}", v, epoch)
+        print(f"[epoch {epoch + 1}/{total_epochs}] dev {metrics}")
         if metrics["macro_f1"] > best_f1 + 1e-6:
             best_f1 = metrics["macro_f1"]
             bad_epochs = 0
@@ -192,6 +207,10 @@ def train(cfg: dict) -> dict:
         model, tok, test_loader, device, max_new=cfg["eval"]["generate_max_new"]
     )
     logger.write({"split": "test", **test_metrics})
+    for k, v in test_metrics.items():
+        writer.add_scalar(f"test/{k}", v, 0)
+    writer.flush()
+    writer.close()
     (out_dir / "test_metrics.json").write_text(json.dumps(test_metrics, indent=2))
 
     # Save predictions for downstream eval
