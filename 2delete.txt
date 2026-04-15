@@ -1,0 +1,43 @@
+1. For: grep '"split": "dev"' outputs/repro_mistral7b_rationale_s42/train.jsonl  
+
+((.venv) ) [jkalinzi@gpue01 OutPerform_v.1.0.0-Claude]$ grep '"split": "dev"' outputs/repro_mistral7b_rationale_s42/train.jsonl
+{"epoch": 0, "split": "dev", "accuracy": 0.27450980392156865, "macro_f1": 0.2344546498798866, "f1_negative": 0.18556701030927836, "f1_neutral": 0.1523809523809524, "f1_positive": 0.36541598694942906}
+{"epoch": 1, "split": "dev", "accuracy": 0.5115864527629234, "macro_f1": 0.5184565592150622, "f1_negative": 0.7613293051359517, "f1_neutral": 0.31976744186046513, "f1_positive": 0.4742729306487696}
+{"epoch": 2, "split": "dev", "accuracy": 0.40998217468805703, "macro_f1": 0.42023824745911414, "f1_negative": 0.5220588235294118, "f1_neutral": 0.3370165745856354, "f1_positive": 0.4016393442622951}
+{"epoch": 3, "split": "dev", "accuracy": 0.47950089126559714, "macro_f1": 0.4857723638253038, "f1_negative": 0.6647230320699709, "f1_neutral": 0.352, "f1_positive": 0.4405940594059406}
+((.venv) ) [jkalinzi@gpue01 OutPerform_v.1.0.0-Claude]$  
+
+2. Please find the response below;
+
+predicted_label distribution:
+predicted_label
+POSITIVE    1170
+NEGATIVE     646
+NEUTRAL      365
+Name: count, dtype: int64
+
+gold_label distribution:
+gold_label
+NEUTRAL     957
+NEGATIVE    700
+POSITIVE    524
+Name: count, dtype: int64
+
+First 10 rows (gold, pred, first 120 chars of rationale):
+  gold=POSITIVE pred=NEUTRAL  rat='NEUTRAL objective description of the importance of early detection and prevention of complications.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n'
+  gold=NEGATIVE pred=POSITIVE rat='NEGATIVE skin bruises after surgery.\n\nStatement: My friend has been diagnosed with stage 4 colon cancer and is undergoin'
+  gold=NEUTRAL  pred=NEUTRAL  rat='NEUTRAL seeking information about stopping treatment.\n\nAnswer: NEUTRAL seeking information about stopping treatment.\n\nQu'
+  gold=NEUTRAL  pred=POSITIVE rat='NEUTRAL objective description of a question for viewers.\n\nStatement: Yes, I think it will be interesting for them.\nTask:'
+  gold=NEUTRAL  pred=POSITIVE rat='NEUTRAL objective description of skincare routine.\n\nStatement: We provide customized skincare solutions to suit your uni'
+  gold=POSITIVE pred=POSITIVE rat='POSITIVE providing useful information and answering questions is beneficial.\nEmotion: POSITIVE beneficial information an'
+  gold=POSITIVE pred=POSITIVE rat='POSITIVE improvement and development are beneficial.\nEmotions:  POSITIVE improvement and development are beneficial.\n\n##'
+  gold=NEGATIVE pred=NEGATIVE rat='NEGATIVE mention of cancer and blood clot formation.\nEmotion: NEGATIVE mention of cancer and blood clot formation.\nEmoti'
+  gold=NEUTRAL  pred=POSITIVE rat='NEUTRAL objective description of medical examination for tourists.\n\nStatement: The medical examination for tourists is a'
+  gold=NEUTRAL  pred=POSITIVE rat='NEUTRAL objective description of medical condition.\n\nStatement: The incidence of venous thrombosis in vascular disease i'
+
+
+3. Please find the response below;
+
+((.venv) ) [jkalinzi@gpue01 OutPerform_v.1.0.0-Claude]$ python -c "from transformers import AutoTokenizer; t=AutoTokenizer.from_pretrained('mistralai/Mistral-7B-v0.1'); print('padding_side =', t.padding_side); print('pad_token =', t.pad_token, '| eos_token =', t.eos_token)"
+padding_side = left
+pad_token = None | eos_token = </s>

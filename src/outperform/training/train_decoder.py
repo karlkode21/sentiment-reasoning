@@ -22,10 +22,33 @@ from outperform.eval.classification import compute_metrics
 
 
 def _parse_label(text: str) -> str:
-    up = text.upper()
+    """Pick the label that appears first in the generated text.
+
+    Two safeguards:
+      - only consider the first line (prevents hallucinated continuations from
+        voting after the real answer),
+      - rank by character position, not fixed order — so an initial "NEUTRAL"
+        is not overridden by a later "POSITIVE" in the same line.
+    """
+    if not text:
+        return "NEUTRAL"
+    first_line = text.upper().split("\n", 1)[0]
+    hits = {}
     for tok in ("POSITIVE", "NEGATIVE", "NEUTRAL"):
-        if tok in up:
-            return tok
+        i = first_line.find(tok)
+        if i >= 0:
+            hits[tok] = i
+    if hits:
+        return min(hits, key=hits.get)
+    # Fallback: scan the whole text
+    up = text.upper()
+    hits = {}
+    for tok in ("POSITIVE", "NEGATIVE", "NEUTRAL"):
+        i = up.find(tok)
+        if i >= 0:
+            hits[tok] = i
+    if hits:
+        return min(hits, key=hits.get)
     return "NEUTRAL"
 
 
@@ -50,6 +73,7 @@ def evaluate(model, tokenizer, loader, device, max_new: int = 80):
             max_new_tokens=max_new,
             do_sample=False,
             pad_token_id=tokenizer.pad_token_id,
+            eos_token_id=tokenizer.eos_token_id,
         )
         decoded = tokenizer.batch_decode(
             out[:, inputs["input_ids"].shape[1] :],
