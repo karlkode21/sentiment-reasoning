@@ -88,3 +88,4 @@ paper/              # LaTeX scaffold
 - Base dataset: per Nguyen et al. 2024 terms (HuggingFace)
 
 **Not for clinical decision support.** Research use only.
+# sentiment-reasoning
