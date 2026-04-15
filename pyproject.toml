@@ -14,7 +14,6 @@ dependencies = [
   "peft>=0.12",
   "datasets>=2.20",
   "accelerate>=0.33",
-  "bitsandbytes>=0.43 ; sys_platform == 'linux'",
   "pandas>=2.2",
   "pyarrow>=17",
   "numpy>=1.26",

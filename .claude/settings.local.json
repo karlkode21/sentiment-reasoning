@@ -10,7 +10,8 @@
       "Bash(pip3 install:*)",
       "Bash(python3:*)",
       "Bash(brew list:*)",
-      "Bash(chmod +x scripts/*.sh)"
+      "Bash(chmod +x scripts/*.sh)",
+      "WebFetch(domain:docs.ncsa.illinois.edu)"
     ]
   }
 }
